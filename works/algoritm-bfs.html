@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 19 · Алгоритм поиска в ширину (BFS) · мультяшная презентация</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=Nunito:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=swap&subset=cyrillic" rel="stylesheet">
+<style>
+:root{
+  --ink:#1e1b2e; --yellow:#FFD23F; --sky:#4CC9F0; --grass:#6BCB3D; --coral:#FF6B6B;
+  --orange:#FF8C42; --purple:#8B5CF6; --cream:#FFF8E7; --pink:#FF8FB1; --mint:#B8F2E6;
+  --head:'Balsamiq Sans','Comic Sans MS','Comic Relief','Rubik','Nunito','Segoe UI',Arial,sans-serif;
+  --body:'Nunito','Rubik','Segoe UI','Trebuchet MS',Arial,sans-serif;
+  --mono:'JetBrains Mono',Consolas,'Courier New','DejaVu Sans Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#2b2540;font-family:var(--body);color:var(--ink)}
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#deck{position:relative;width:1280px;height:720px;flex:none;transform-origin:center center}
+.slide{position:absolute;inset:0;overflow:hidden;display:none;padding:34px 46px 60px;
+  background-color:var(--cream);
+  background-image:radial-gradient(rgba(30,27,46,.09) 2.2px,transparent 2.6px);
+  background-size:26px 26px}
+.slide.active{display:block}
+h1,h2,h3{font-family:var(--head);font-weight:700;line-height:1.08}
+h2.title{font-size:50px;display:inline-block;padding:4px 26px 8px;background:var(--yellow);border:5px solid var(--ink);
+  border-radius:18px 26px 16px 24px;box-shadow:6px 6px 0 var(--ink);transform:rotate(-1.5deg);margin-bottom:22px}
+h2.title small{font-size:28px;font-family:var(--body);font-weight:800;margin-left:10px}
+.card{background:#fff;border:5px solid var(--ink);border-radius:24px;box-shadow:7px 7px 0 var(--ink);padding:18px 22px;position:relative}
+.tl{transform:rotate(-1.2deg)} .tr{transform:rotate(1.2deg)}
+.foot{position:absolute;left:46px;bottom:16px;font-size:16px;font-weight:800;opacity:.6}
+.big{font-size:26px;line-height:1.3;font-weight:700}
+.mid{font-size:22px;line-height:1.3;font-weight:700}
+.num{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;border:4px solid var(--ink);
+  font-family:var(--head);font-size:28px;font-weight:700;box-shadow:3px 3px 0 var(--ink);flex:none}
+.sticker{position:absolute;font-family:var(--head);font-weight:700;border:4px solid var(--ink);border-radius:14px;padding:4px 14px;box-shadow:4px 4px 0 var(--ink)}
+.bubble{position:relative;background:#fff;border:5px solid var(--ink);border-radius:28px;padding:16px 22px;font-family:var(--head);font-size:24px;line-height:1.25;box-shadow:6px 6px 0 var(--ink)}
+.bubble.left::after,.bubble.left::before,.bubble.down::after,.bubble.down::before{content:"";position:absolute;width:0;height:0;border-style:solid}
+.bubble.left::before{left:-34px;bottom:26px;border-width:14px 34px 14px 0;border-color:transparent var(--ink) transparent transparent}
+.bubble.left::after{left:-24px;bottom:31px;border-width:9px 26px 9px 0;border-color:transparent #fff transparent transparent}
+.bubble.down::before{left:60px;bottom:-34px;border-width:34px 16px 0 16px;border-color:var(--ink) transparent transparent transparent}
+.bubble.down::after{left:66px;bottom:-24px;border-width:26px 10px 0 10px;border-color:#fff transparent transparent transparent}
+.robot{display:block}
+.bob{animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+code,.code{font-family:var(--mono)}
+pre.code{background:#25213a;color:#f4f1ff;border:5px solid var(--ink);border-radius:20px;box-shadow:7px 7px 0 var(--ink);padding:16px 20px;font-size:19px;line-height:1.42;white-space:pre}
+.kw{color:#ff9ed2;font-weight:700} .fn{color:#7fe3ff;font-weight:700} .cm{color:#9fe58a;font-style:italic} .nb{color:#ffb86b} .bi{color:#c7a6ff}
+.slide.active .pop{animation:pop .55s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--d,0) * 0.12s)}
+@keyframes pop{from{opacity:0;translate:0 18px;scale:.94}to{opacity:1;translate:0 0;scale:1}}
+button{font-family:var(--head);cursor:pointer}
+.btn{font-size:24px;font-weight:700;padding:8px 22px;border:4px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);background:#fff;color:var(--ink);position:relative}
+.btn:active{translate:3px 3px;box-shadow:1px 1px 0 var(--ink)}
+.btn.y{background:var(--yellow)} .btn.g{background:var(--grass)} .btn.b{background:var(--sky)} .btn.c{background:var(--coral)}
+.opt{display:block;width:100%;text-align:left;font-family:var(--body);font-weight:800;font-size:21px;padding:7px 14px;margin:7px 0;border:4px solid var(--ink);border-radius:14px;background:#fff;box-shadow:3px 3px 0 var(--ink);position:relative;color:var(--ink)}
+.opt:hover{background:#fff6cc}
+.opt.right{background:#9be27a !important}
+.opt.wrong{background:#ffb3b3 !important}
+.shake{animation:shake .45s}
+@keyframes shake{0%,100%{translate:0}20%{translate:-10px 0}40%{translate:9px 0}60%{translate:-6px 0}80%{translate:5px 0}}
+.fb{min-height:28px;font-size:19px;font-weight:800;line-height:1.25}
+.fb.ok{color:#2f7d14} .fb.no{color:#c0392b}
+.star{position:absolute;left:50%;top:50%;font-size:28px;color:#FFC300;-webkit-text-stroke:1.5px var(--ink);pointer-events:none;animation:burst .9s ease-out forwards;z-index:5}
+@keyframes burst{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2) rotate(200deg);opacity:0}}
+#progress{position:fixed;left:0;top:0;height:7px;background:linear-gradient(90deg,var(--coral),var(--yellow),var(--grass),var(--sky),var(--purple));z-index:20;transition:width .3s}
+#nav{position:fixed;right:14px;bottom:10px;display:flex;gap:8px;align-items:center;z-index:20}
+#nav button{width:44px;height:44px;border-radius:50%;border:3px solid var(--ink);background:var(--yellow);font-size:20px;font-weight:700;box-shadow:3px 3px 0 var(--ink);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+#nav #fs{background:var(--sky)}
+#counter{font-family:var(--head);font-weight:700;font-size:19px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 12px;box-shadow:3px 3px 0 var(--ink);min-width:78px;text-align:center}
+.gsvg .v circle.body{transition:fill .35s}
+.gsvg .lvl{opacity:0;transition:opacity .35s}
+.gsvg .lvl.on{opacity:1}
+table.trace{border-collapse:separate;border-spacing:0;font-size:21px;font-weight:800;background:#fff;border:5px solid var(--ink);border-radius:20px;overflow:hidden;box-shadow:7px 7px 0 var(--ink)}
+table.trace th{background:var(--sky);font-family:var(--head);font-size:20px;padding:8px 10px;border-bottom:4px solid var(--ink)}
+table.trace td{padding:6px 10px;text-align:center;border-bottom:2px dashed #c9c3dc}
+table.trace tr:nth-child(even) td{background:#fff9e0}
+table.trace tr:last-child td{border-bottom:none}
+.train{display:flex;align-items:flex-end;gap:6px;min-height:86px;padding:2px 0}
+.wagon{width:64px;height:58px;background:var(--yellow);border:4px solid var(--ink);border-radius:12px;position:relative;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:30px;font-weight:700;margin-bottom:16px;box-shadow:3px 3px 0 var(--ink)}
+.wagon::before,.wagon::after{content:"";position:absolute;bottom:-18px;width:18px;height:18px;border-radius:50%;background:#555;border:3px solid var(--ink)}
+.wagon::before{left:6px}.wagon::after{right:6px}
+.wagon.new{animation:roll .6s ease-out}
+@keyframes roll{from{translate:60px 0;opacity:0}to{translate:0 0;opacity:1}}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 8px;border:4px solid var(--ink);border-radius:50%;background:var(--grass);font-family:var(--head);font-size:24px;font-weight:700;margin:3px;box-shadow:2px 2px 0 var(--ink)}
+.rrow{display:grid;grid-template-columns:1fr 104px 104px 104px;align-items:center;gap:10px;background:#fff;border:4px solid var(--ink);border-radius:18px;padding:2px 14px;margin-bottom:8px;box-shadow:4px 4px 0 var(--ink);min-height:72px}
+.rrow .stt{font-size:20px;font-weight:800;line-height:1.2}
+.face{background:none;border:none;display:flex;flex-direction:column;align-items:center;transition:transform .15s,opacity .15s,filter .15s;color:var(--ink)}
+.face svg{width:46px;height:46px}
+.face span{font-family:var(--body);font-size:13px;font-weight:900;line-height:1.05;text-align:center;margin-top:2px}
+.rrow.has .face{opacity:.35;filter:grayscale(.7)}
+.rrow.has .face.sel{opacity:1;filter:none;transform:scale(1.12)}
+.rrow.has .face.sel svg{filter:drop-shadow(3px 3px 0 #1e1b2e)}
+.hdrface{display:grid;grid-template-columns:1fr 104px 104px 104px;gap:10px;padding:0 14px;font-family:var(--head);font-size:18px;font-weight:700;text-align:center;margin-bottom:4px;align-items:end}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<svg width="0" height="0" style="position:absolute">
+ <defs>
+  <filter id="wob"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
+  <symbol id="robot" viewBox="0 0 200 250">
+   <g stroke="#1e1b2e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="100" y1="40" x2="100" y2="16"/><circle cx="100" cy="13" r="11" fill="#FFD23F"/>
+    <path d="M52 150 Q20 138 26 100" fill="none" stroke-width="18"/><path d="M52 150 Q20 138 26 100" fill="none" stroke="#FF8C42" stroke-width="7"/>
+    <circle cx="26" cy="94" r="13" fill="#FFD23F"/>
+    <path d="M148 150 Q178 166 170 196" fill="none" stroke-width="18"/><path d="M148 150 Q178 166 170 196" fill="none" stroke="#FF8C42" stroke-width="7"/>
+    <circle cx="170" cy="200" r="13" fill="#FFD23F"/>
+    <rect x="68" y="198" width="24" height="32" rx="8" fill="#8B5CF6"/><rect x="108" y="198" width="24" height="32" rx="8" fill="#8B5CF6"/>
+    <ellipse cx="78" cy="236" rx="22" ry="9" fill="#1e1b2e"/><ellipse cx="122" cy="236" rx="22" ry="9" fill="#1e1b2e"/>
+    <rect x="46" y="118" width="108" height="88" rx="26" fill="#FF8C42"/>
+    <circle cx="100" cy="162" r="25" fill="#fff"/>
+    <rect x="20" y="64" width="18" height="38" rx="7" fill="#FFD23F"/><rect x="162" y="64" width="18" height="38" rx="7" fill="#FFD23F"/>
+    <rect x="34" y="36" width="132" height="92" rx="32" fill="#4CC9F0"/>
+    <rect x="52" y="53" width="96" height="60" rx="20" fill="#1e1b2e"/>
+   </g>
+   <text x="100" y="169" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="19" fill="#1e1b2e">BFS</text>
+   <circle cx="79" cy="78" r="9" fill="#8CFFDA"/><circle cx="121" cy="78" r="9" fill="#8CFFDA"/>
+   <circle cx="82" cy="75" r="3" fill="#fff"/><circle cx="124" cy="75" r="3" fill="#fff"/>
+   <path d="M82 95 Q100 109 118 95" fill="none" stroke="#8CFFDA" stroke-width="5" stroke-linecap="round"/>
+   <ellipse cx="50" cy="112" rx="9" ry="5" fill="#FF8FB1" opacity=".9"/><ellipse cx="150" cy="112" rx="9" ry="5" fill="#FF8FB1" opacity=".9"/>
+  </symbol>
+  <symbol id="starS" viewBox="0 0 100 100"><path d="M50 5 L62 37 L96 38 L69 59 L79 93 L50 73 L21 93 L31 59 L4 38 L38 37 Z" fill="#FFD23F" stroke="#1e1b2e" stroke-width="6" stroke-linejoin="round"/></symbol>
+  <symbol id="faceG" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#6BCB3D" stroke="#1e1b2e" stroke-width="4"/><circle cx="21" cy="24" r="3.6" fill="#1e1b2e"/><circle cx="39" cy="24" r="3.6" fill="#1e1b2e"/><path d="M17 35 Q30 48 43 35" fill="none" stroke="#1e1b2e" stroke-width="4" stroke-linecap="round"/></symbol>
+  <symbol id="faceY" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#FFD23F" stroke="#1e1b2e" stroke-width="4"/><circle cx="21" cy="24" r="3.6" fill="#1e1b2e"/><circle cx="39" cy="24" r="3.6" fill="#1e1b2e"/><path d="M19 39 L41 39" fill="none" stroke="#1e1b2e" stroke-width="4" stroke-linecap="round"/></symbol>
+  <symbol id="faceR" viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="#FF6B6B" stroke="#1e1b2e" stroke-width="4"/><circle cx="21" cy="24" r="3.6" fill="#1e1b2e"/><circle cx="39" cy="24" r="3.6" fill="#1e1b2e"/><path d="M18 44 Q30 32 42 44" fill="none" stroke="#1e1b2e" stroke-width="4" stroke-linecap="round"/></symbol>
+ </defs>
+</svg>
+<div id="stage"><div id="deck">
+<!-- 1 TITLE -->
+<section class="slide" data-title="Титульный" style="background-color:#FFE680;background-image:repeating-conic-gradient(from 0deg at 78% 55%,rgba(255,255,255,.55) 0 7deg,transparent 7deg 15deg)">
+  <div class="sticker pop" style="left:46px;top:40px;background:var(--sky);font-size:24px;transform:rotate(-3deg)">Урок 19 · Раздел 2 «Алгоритмы на графах (Python)»</div>
+  <div class="pop" style="--d:1;position:absolute;left:46px;top:130px;width:740px">
+    <h1 style="font-size:76px;color:var(--ink);text-shadow:4px 4px 0 #fff">Алгоритм поиска<br>в ширину</h1>
+    <div style="display:flex;align-items:center;gap:24px;margin-top:18px">
+      <div style="font-family:var(--head);font-size:96px;font-weight:700;color:#fff;background:var(--coral);border:6px solid var(--ink);border-radius:28px;padding:0 30px 6px;box-shadow:8px 8px 0 var(--ink);transform:rotate(-3deg);-webkit-text-stroke:3px var(--ink)">BFS</div>
+      <div style="font-family:var(--head);font-size:30px;font-weight:700;line-height:1.2">Breadth-First Search<br><span style="font-size:24px;font-family:var(--body);font-weight:800">обход графа «волнами»</span></div>
+    </div>
+  </div>
+  <div class="pop" style="--d:2;position:absolute;left:46px;top:540px;display:flex;gap:16px;flex-wrap:wrap;width:780px">
+    <div class="card tl" style="padding:8px 20px;font-size:26px;font-weight:900;background:var(--grass)">11 класс ЕМН</div>
+    <div class="card tr" style="padding:8px 20px;font-size:26px;font-weight:900">Информатика и искусственный интеллект</div>
+  </div>
+  <div class="bubble down pop" style="--d:3;position:absolute;left:810px;top:60px;width:420px;font-size:27px">Привет! Я робот <b>Бэфсик</b>. Обойдём граф волна за волной!</div>
+  <svg class="robot bob" style="position:absolute;left:850px;top:250px" width="290" height="362"><use href="#robot"/></svg>
+  <svg style="position:absolute;left:1150px;top:300px" width="70" height="70" class="pop"><use href="#starS"/></svg>
+  <svg style="position:absolute;left:800px;top:430px" width="50" height="50" class="pop"><use href="#starS"/></svg>
+  <svg style="position:absolute;left:1170px;top:520px" width="44" height="44" class="pop"><use href="#starS"/></svg>
+</section>
+
+<!-- 2 GOALS -->
+<section class="slide" data-title="Цели урока">
+  <h2 class="title pop">Цели урока</h2>
+  <div class="card pop tl" style="--d:1;background:var(--sky);margin-right:300px">
+    <div style="font-family:var(--head);font-size:26px;font-weight:700;margin-bottom:6px">Цель обучения 11.2.2.1</div>
+    <div class="big" style="font-size:28px">реализовывать алгоритм поиска в ширину (BFS) на языке Python и применять его для пошагового обхода невзвешенного графа</div>
+  </div>
+  <div class="pop mid" style="--d:2;margin:26px 0 12px;font-size:24px">Критерии оценивания. Обучающийся:</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:26px">
+    <div class="card pop tr" style="--d:3;background:#FFF2B3"><div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><span class="num" style="background:var(--yellow)">1</span><h3 style="font-size:27px">Пошаговый обход</h3></div><div class="mid" style="font-size:21px">выполняет пошаговый обход невзвешенного графа в ширину (порядок обхода, очередь, посещённые вершины, уровни)</div></div>
+    <div class="card pop tl" style="--d:4;background:#D9F7C8"><div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><span class="num" style="background:var(--grass)">2</span><h3 style="font-size:27px">BFS на Python</h3></div><div class="mid" style="font-size:21px">реализует алгоритм BFS на Python с использованием <code>collections.deque</code> и списка смежности (dict)</div></div>
+    <div class="card pop tr" style="--d:5;background:#FFD9D9"><div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><span class="num" style="background:var(--coral)">3</span><h3 style="font-size:27px">Кратчайший путь</h3></div><div class="mid" style="font-size:21px">применяет BFS для нахождения кратчайшего пути по числу рёбер в невзвешенном графе</div></div>
+  </div>
+  <div class="bubble down pop" style="--d:2;position:absolute;right:46px;top:26px;width:250px;font-size:21px">К концу урока ты сможешь всё это сам!</div>
+  <svg class="robot bob" style="position:absolute;right:84px;top:150px" width="150" height="188"><use href="#robot"/></svg>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 3 GRAPHS -->
+<section class="slide" data-title="Вспомним графы">
+  <h2 class="title pop">Вспомним графы <small>граф G0</small></h2>
+  <div style="display:grid;grid-template-columns:600px 1fr;gap:28px">
+    <div>
+      <div class="card pop tl" style="--d:1;padding:4px 10px;height:300px"><div id="g-s3"></div></div>
+      <div style="display:flex;gap:16px;margin-top:16px;align-items:flex-start">
+        <pre class="code pop" style="--d:2;font-size:16px;padding:8px 14px;line-height:1.27">graph = {
+    <span class="nb">1</span>: [<span class="nb">2</span>, <span class="nb">3</span>],
+    <span class="nb">2</span>: [<span class="nb">1</span>, <span class="nb">4</span>],
+    <span class="nb">3</span>: [<span class="nb">1</span>, <span class="nb">4</span>, <span class="nb">5</span>],
+    <span class="nb">4</span>: [<span class="nb">2</span>, <span class="nb">3</span>, <span class="nb">6</span>],
+    <span class="nb">5</span>: [<span class="nb">3</span>, <span class="nb">6</span>],
+    <span class="nb">6</span>: [<span class="nb">4</span>, <span class="nb">5</span>],
+}</pre>
+        <div class="card pop tr" style="--d:3;background:var(--mint);padding:10px 14px;font-size:19px;font-weight:800;line-height:1.25"><b style="font-family:var(--head);font-size:22px">Список смежности</b><br>для каждой вершины — список её соседей. В Python это словарь <code>dict</code>.</div>
+      </div>
+    </div>
+    <div class="card pop tr" style="--d:2;background:#FFF6D6;padding:14px 18px">
+      <h3 style="font-size:28px;margin-bottom:4px">Разминка «Верно или неверно?»</h3>
+      <div id="tf"></div>
+    </div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 4 PROBLEM -->
+<section class="slide" data-title="Проблемный вопрос" style="background-color:#E3F6FF">
+  <h2 class="title pop" style="background:var(--coral)">Проблемный вопрос</h2>
+  <div class="bubble left pop" style="--d:1;position:absolute;left:250px;top:130px;width:560px;font-size:30px">Сколько <b style="color:#c2185b">«рукопожатий»</b> отделяет одного человека от другого?<br><span style="font-size:26px">Как найти <u>кратчайшую</u> цепочку знакомств в социальной сети друзей?</span></div>
+  <svg class="robot bob" style="position:absolute;left:40px;top:200px" width="190" height="238"><use href="#robot"/></svg>
+  <div class="sticker pop" style="--d:2;left:180px;top:170px;background:var(--yellow);font-size:30px;transform:rotate(-8deg)">?!</div>
+  <div class="card pop tr" style="--d:2;position:absolute;left:850px;top:120px;width:385px;height:330px;padding:6px">
+    <svg viewBox="0 0 380 320" width="365" height="310" id="people"></svg>
+  </div>
+  <div class="card pop tl" style="--d:3;position:absolute;left:46px;top:490px;width:1189px;background:var(--yellow);display:flex;gap:22px;align-items:center">
+    <div style="font-family:var(--head);font-size:34px;font-weight:700;white-space:nowrap">Подумайте</div>
+    <div class="big" style="font-size:25px">Навигатор ищет маршрут с наименьшим числом пересадок. Как найти путь с наименьшим числом рёбер, не перебирая все возможные пути?</div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 5 QUEUE -->
+<section class="slide" data-title="Очередь FIFO">
+  <h2 class="title pop" style="background:var(--grass)">Очередь FIFO <small>«Первым пришёл — первым вышел»</small></h2>
+  <div class="card pop tl" style="--d:1;height:200px;background:#FFF2B3;padding:8px 16px"><div class="sticker" style="right:18px;top:-26px;background:var(--pink);font-size:20px;transform:rotate(3deg)">First In — First Out</div>
+    <svg viewBox="0 0 1150 175" width="1140" height="175" id="canteen"></svg>
+  </div>
+  <div style="display:grid;grid-template-columns:390px 330px 1fr;gap:24px;margin-top:22px">
+    <div class="pop" style="--d:2"><div style="font-family:var(--head);font-size:24px;font-weight:700;margin-bottom:6px">deque в Python</div>
+<pre class="code" style="font-size:18px;padding:12px 16px"><span class="kw">from</span> collections <span class="kw">import</span> deque
+q = deque()
+q.<span class="fn">append</span>(x)   <span class="cm"># в конец</span>
+q.<span class="fn">popleft</span>()   <span class="cm"># из начала</span></pre></div>
+    <div class="card pop tr" style="--d:3;background:#FFD9D9;padding:14px 18px"><h3 style="font-size:24px;margin-bottom:6px">Почему не list.pop(0)?</h3><div style="font-size:19px;font-weight:800;line-height:1.28"><code>pop(0)</code> сдвигает все остальные элементы списка — это медленно. <code>popleft()</code> у deque забирает первый элемент сразу.</div></div>
+    <div class="card pop tl quiz" style="--d:4;background:#E3F6FF;padding:12px 16px" data-answer="1" data-hint="Подсказка: popleft() убрал «A» — того, кто пришёл первым.">
+      <div style="font-size:19px;font-weight:900;line-height:1.25">Мини-задание: очередь пуста;<br><code style="font-size:16px">append("A"), append("B"), popleft(), append("C")</code>. Что осталось?</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px"><button class="opt">A, B, C</button><button class="opt">B, C</button><button class="opt">A, C</button><button class="opt">C</button></div>
+      <div class="fb"></div>
+    </div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 6 IDEA -->
+<section class="slide" data-title="Идея BFS: круги на воде" style="background-color:#E3F6FF">
+  <h2 class="title pop" style="background:var(--sky)">Идея BFS: круги на воде</h2>
+  <div style="display:grid;grid-template-columns:640px 1fr;gap:28px">
+    <div class="card pop tl" style="--d:1;padding:6px;height:520px;background:#cdeefc;overflow:hidden">
+      <div style="position:absolute;left:18px;top:10px;font-family:var(--head);font-size:22px;font-weight:700;z-index:2;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:2px 10px">Граф G0, старт — вершина 1</div>
+      <div id="g-s6" style="margin-top:40px"></div>
+    </div>
+    <div>
+      <div class="card pop tr" style="--d:2"><h3 style="font-size:28px;margin-bottom:6px">Обход по уровням</h3><div class="mid">Уровень 0 — старт. Уровень 1 — все соседи старта. Уровень 2 — их соседи… Как волна от брошенного камня.</div></div>
+      <div class="pop" style="--d:3;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0">
+        <div class="card" style="padding:8px 14px;background:var(--coral);font-size:22px;font-weight:900">Уровень 0: <b>1</b></div>
+        <div class="card" style="padding:8px 14px;background:var(--yellow);font-size:22px;font-weight:900">Уровень 1: <b>2, 3</b></div>
+        <div class="card" style="padding:8px 14px;background:var(--sky);font-size:22px;font-weight:900">Уровень 2: <b>4, 5</b></div>
+        <div class="card" style="padding:8px 14px;background:var(--grass);font-size:22px;font-weight:900">Уровень 3: <b>6</b></div>
+      </div>
+      <div class="card pop tl" style="--d:4;background:var(--purple);color:#fff"><h3 style="font-size:28px;margin-bottom:6px">Главный вывод</h3><div class="big" style="font-size:27px">Уровень вершины = кратчайшее расстояние до неё в рёбрах.</div>
+        <svg style="position:absolute;right:-22px;top:-26px" width="58" height="58"><use href="#starS"/></svg></div>
+    </div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 7 ALGORITHM -->
+<section class="slide" data-title="Алгоритм BFS за 4 шага">
+  <h2 class="title pop" style="background:var(--orange)">Алгоритм BFS за 4 шага</h2>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px">
+    <div class="card pop tl" style="--d:1;background:#FFF2B3;height:322px"><span class="num" style="background:var(--yellow)">1</span><h3 style="font-size:30px;margin:10px 0 6px">Старт</h3><div class="mid" style="font-size:20px">Поставить стартовую вершину в очередь и отметить её посещённой.</div></div>
+    <div class="card pop tr" style="--d:2;background:#FFD9D9;height:322px"><span class="num" style="background:var(--coral)">2</span><h3 style="font-size:30px;margin:10px 0 6px">Извлечь</h3><div class="mid" style="font-size:20px">Взять вершину <b>v</b> из начала очереди и записать в порядок обхода.</div></div>
+    <div class="card pop tl" style="--d:3;background:#E3F6FF;height:322px"><span class="num" style="background:var(--sky)">3</span><h3 style="font-size:30px;margin:10px 0 6px">Добавить соседей</h3><div class="mid" style="font-size:20px">Непосещённых соседей <b>v</b> (по возрастанию) отметить и поставить в конец очереди.</div></div>
+    <div class="card pop tr" style="--d:4;background:#D9F7C8;height:322px"><span class="num" style="background:var(--grass)">4</span><h3 style="font-size:30px;margin:10px 0 6px">Повторить</h3><div class="mid" style="font-size:20px">Повторять шаги 2–3, пока очередь не пуста.</div></div>
+  </div>
+  <svg style="position:absolute;left:0;top:0;pointer-events:none" width="1280" height="720"><g fill="none" stroke="#1e1b2e" stroke-width="5" stroke-linecap="round" filter="url(#wob)">
+    <path d="M1080 462 C1060 498 700 504 470 470"/><path d="M470 470 l16 -8 M470 470 l14 12"/>
+  </g></svg>
+  <div style="position:absolute;left:700px;top:494px;font-family:var(--head);font-size:21px;font-weight:700;transform:rotate(-2deg);background:var(--cream);padding:0 8px">снова к шагу 2</div>
+  <div class="card pop tl" style="--d:5;position:absolute;left:46px;right:46px;top:538px;background:var(--mint);display:flex;gap:18px;align-items:center;padding:12px 22px">
+    <svg width="56" height="70" style="flex:none"><use href="#robot"/></svg>
+    <div class="mid" style="font-size:20px"><b>Договорённости:</b> соседей вершины перебираем в порядке возрастания; вершина отмечается посещённой в тот момент, когда её ставят в очередь.<br>Порядок, в котором вершины извлекаются из очереди, — это и есть <b>порядок обхода BFS</b>.</div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 8 DEMO -->
+<section class="slide" data-title="BFS шаг за шагом (демо)">
+  <h2 class="title pop" style="background:var(--purple);color:#fff;font-size:42px">BFS шаг за шагом</h2>
+  <div class="card pop tl" style="--d:1;position:absolute;left:46px;top:122px;width:560px;height:410px;padding:4px 6px"><div style="position:absolute;right:14px;bottom:8px;font-family:var(--head);font-size:20px;font-weight:700">Граф G0, старт — 1</div><div id="g-demo"></div></div>
+  <div class="pop" style="--d:2;position:absolute;left:640px;top:20px;width:600px;height:156px;display:flex;align-items:flex-start;gap:6px">
+    <svg class="robot bob" width="104" height="130" style="flex:none;margin-top:16px"><use href="#robot"/></svg>
+    <div class="bubble left" id="demo-say" style="flex:1;font-size:21px;height:140px;margin-left:30px;display:flex;align-items:center">Нажми «Шаг»! Начинаем с вершины 1.</div>
+  </div>
+  <div class="card pop tr" style="--d:3;position:absolute;left:640px;top:194px;width:594px;height:158px;padding:8px 16px;background:#FFF2B3">
+    <div style="display:flex;justify-content:space-between;font-family:var(--head);font-size:20px;font-weight:700"><span>Очередь-поезд</span><span style="font-size:17px">← popleft() из начала · append() в конец →</span></div>
+    <div style="display:flex;align-items:flex-end;gap:8px">
+      <svg width="74" height="84" viewBox="0 0 74 84" style="flex:none"><g stroke="#1e1b2e" stroke-width="4" stroke-linejoin="round"><rect x="20" y="10" width="44" height="50" rx="8" fill="#FF6B6B"/><rect x="4" y="30" width="30" height="30" rx="6" fill="#FF8C42"/><rect x="30" y="18" width="24" height="18" rx="4" fill="#cfefff"/><rect x="8" y="14" width="10" height="16" fill="#555"/><circle cx="20" cy="66" r="10" fill="#555"/><circle cx="52" cy="66" r="10" fill="#555"/></g></svg>
+      <div class="train" id="demo-q"></div>
+    </div>
+  </div>
+  <div class="card pop tl" style="--d:4;position:absolute;left:640px;top:370px;width:594px;height:162px;padding:8px 16px;background:#D9F7C8">
+    <div style="font-family:var(--head);font-size:20px;font-weight:700">Порядок обхода (order):</div>
+    <div id="demo-order" style="min-height:56px"></div>
+    <div style="font-size:20px;font-weight:900;margin-top:4px">Посещённые (visited): <span id="demo-vis" style="font-family:var(--mono)">{ }</span></div>
+  </div>
+  <div class="pop" style="--d:5;position:absolute;left:46px;top:556px;display:flex;gap:14px;align-items:center">
+    <button class="btn y" id="b-step">Шаг ▶</button>
+    <button class="btn b" id="b-auto">Авто ▶▶</button>
+    <button class="btn c" id="b-reset">Сброс ↺</button>
+    <div id="demo-count" style="font-family:var(--head);font-size:22px;font-weight:700;margin-left:6px">Шаг 0 / 14</div>
+  </div>
+  <div class="pop" style="--d:6;position:absolute;left:640px;top:552px;width:600px;display:flex;flex-wrap:wrap;gap:0 14px;font-size:17px;font-weight:900;align-items:center">
+    <span><span class="chip" style="background:#fff;min-width:28px;width:28px;height:28px"></span> не открыта</span>
+    <span><span class="chip" style="background:var(--yellow);min-width:28px;width:28px;height:28px"></span> в очереди</span>
+    <span><span class="chip" style="background:var(--coral);min-width:28px;width:28px;height:28px"></span> обрабатываем</span>
+    <span><span class="chip" style="background:var(--grass);min-width:28px;width:28px;height:28px"></span> готово</span>
+    <span style="color:#c25e00">━ ребро открытия</span>
+  </div>
+</section>
+<!-- 9 TRACE TABLE -->
+<section class="slide" data-title="Трассировка G0">
+  <h2 class="title pop">Трассировка G0 от вершины 1</h2>
+  <div class="pop mid" style="--d:1;margin:-6px 0 14px;font-size:21px">Соседей перебираем по возрастанию; вершину отмечаем посещённой, когда ставим в очередь.</div>
+  <div style="display:flex;gap:26px;align-items:flex-start">
+    <table class="trace pop" style="--d:2;width:790px">
+      <tr><th>Шаг</th><th>Извлечена v</th><th>Добавлены</th><th>Очередь после шага</th><th>Посещённые</th></tr>
+      <tr><td>0</td><td>—</td><td>1 (старт)</td><td>1</td><td>1</td></tr>
+      <tr><td>1</td><td>1</td><td>2, 3</td><td>2, 3</td><td>1, 2, 3</td></tr>
+      <tr><td>2</td><td>2</td><td>4</td><td>3, 4</td><td>1, 2, 3, 4</td></tr>
+      <tr><td>3</td><td>3</td><td>5</td><td>4, 5</td><td>1, 2, 3, 4, 5</td></tr>
+      <tr><td>4</td><td>4</td><td>6</td><td>5, 6</td><td>1, 2, 3, 4, 5, 6</td></tr>
+      <tr><td>5</td><td>5</td><td>—</td><td>6</td><td>1, 2, 3, 4, 5, 6</td></tr>
+      <tr><td>6</td><td>6</td><td>—</td><td>пусто</td><td>1, 2, 3, 4, 5, 6</td></tr>
+    </table>
+    <div style="flex:1">
+      <div class="card pop tr reveal" style="--d:3;background:#FFF2B3;padding:12px 16px;margin-bottom:22px;cursor:pointer">
+        <div style="font-family:var(--head);font-size:23px;font-weight:700">Почему вершина 4 попала в очередь один раз?</div>
+        <div class="ans" style="font-size:19px;font-weight:800;margin-top:6px;line-height:1.25">Её отметили посещённой, когда добавили (из вершины 2). Когда дошли до 3, вершина 4 уже была в visited.</div>
+        <div class="tap" style="font-size:17px;font-weight:900;color:#7a5b00;margin-top:6px">нажми, чтобы узнать ответ</div>
+      </div>
+      <div class="card pop tl reveal" style="--d:4;background:#E3F6FF;padding:12px 16px;cursor:pointer">
+        <div style="font-family:var(--head);font-size:23px;font-weight:700">Почему 6 — на уровне 3?</div>
+        <div class="ans" style="font-size:19px;font-weight:800;margin-top:6px;line-height:1.25">Кратчайший путь 1 → 2 → 4 → 6 содержит 3 ребра. Короче пути нет.</div>
+        <div class="tap" style="font-size:17px;font-weight:900;color:#1b5c78;margin-top:6px">нажми, чтобы узнать ответ</div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 10 CODE -->
+<section class="slide" data-title="Код BFS на Python">
+  <h2 class="title pop" style="background:var(--sky)">Код BFS на Python</h2>
+  <div style="display:grid;grid-template-columns:680px 1fr;gap:26px">
+<pre class="code pop" style="--d:1;font-size:19px;line-height:1.36;margin-top:-6px"><span class="kw">from</span> collections <span class="kw">import</span> deque
+
+<span class="kw">def</span> <span class="fn">bfs</span>(graph, start):
+    visited = {start}       <span class="cm"># посещённые</span>
+    queue = deque([start])  <span class="cm"># очередь FIFO</span>
+    order = []              <span class="cm"># порядок обхода</span>
+    <span class="kw">while</span> queue:            <span class="cm"># пока не пуста</span>
+        v = queue.<span class="fn">popleft</span>()  <span class="cm"># из НАЧАЛА</span>
+        order.<span class="fn">append</span>(v)
+        <span class="kw">for</span> u <span class="kw">in</span> <span class="bi">sorted</span>(graph[v]):
+            <span class="kw">if</span> u <span class="kw">not in</span> visited:
+                visited.<span class="fn">add</span>(u)
+                queue.<span class="fn">append</span>(u)  <span class="cm"># в КОНЕЦ</span>
+    <span class="kw">return</span> order
+
+<span class="bi">print</span>(<span class="fn">bfs</span>(graph, <span class="nb">1</span>))  <span class="cm"># ?</span></pre>
+    <div>
+      <div class="pop" style="--d:2;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px">
+        <div class="card tl" style="padding:8px 12px;background:var(--yellow);font-size:18px;font-weight:900"><code>deque</code> — очередь FIFO</div>
+        <div class="card tr" style="padding:8px 12px;background:var(--grass);font-size:18px;font-weight:900"><code>visited</code> — множество посещённых</div>
+        <div class="card tr" style="padding:8px 12px;background:#FFB3B3;font-size:18px;font-weight:900"><code>popleft()</code> — взять из начала</div>
+        <div class="card tl" style="padding:8px 12px;background:#9fdcf5;font-size:18px;font-weight:900"><code>append(u)</code> — поставить в конец</div>
+      </div>
+      <div class="card pop tl quiz" style="--d:3;background:#FFF6D6;padding:12px 16px" data-answer="0" data-hint="Подсказка: смотри таблицу трассировки — вершины извлекаются уровнями: 1 | 2, 3 | 4, 5 | 6.">
+        <h3 style="font-size:24px">Предскажи и проверь</h3>
+        <div style="font-size:19px;font-weight:800">Что выведет <code>print(bfs(graph, 1))</code> для G0?</div>
+        <button class="opt"><code>[1, 2, 3, 4, 5, 6]</code></button>
+        <button class="opt"><code>[1, 2, 4, 6, 5, 3]</code></button>
+        <button class="opt"><code>[1, 3, 2, 5, 4, 6]</code></button>
+        <div class="fb"></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 11 QUIZ -->
+<section class="slide" data-title="Викторина" style="background-color:#F1EAFF">
+  <h2 class="title pop" style="background:var(--pink)">Викторина Бэфсика</h2>
+  <div class="bubble left pop" style="--d:1;position:absolute;right:150px;top:30px;font-size:21px;padding:8px 18px">Жми на ответ — я подскажу!</div>
+  <svg class="robot bob" style="position:absolute;right:46px;top:14px" width="84" height="105"><use href="#robot"/></svg>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 26px;margin-top:-8px">
+    <div class="card pop tl quiz" style="--d:1;padding:8px 16px 4px" data-answer="1" data-hint="Подсказка: соседи 6 — это 4 и 5 (по возрастанию), потом соседи 4, затем соседи 5.">
+      <div class="mid" style="font-size:21px">1. Что вернёт <code>bfs(graph, 6)</code> для G0?</div>
+      <button class="opt"><code>[6, 5, 4, 3, 2, 1]</code></button><button class="opt"><code>[6, 4, 5, 2, 3, 1]</code></button><button class="opt"><code>[6, 4, 2, 1, 3, 5]</code></button>
+      <div class="fb"></div></div>
+    <div class="card pop tr quiz" style="--d:2;padding:8px 16px 4px" data-answer="1" data-hint="Подсказка: если отмечать при извлечении, одна вершина может попасть в очередь дважды.">
+      <div class="mid" style="font-size:21px">2. Когда вершину отмечают посещённой?</div>
+      <button class="opt">Когда извлекают из очереди</button><button class="opt">Когда ставят в очередь</button><button class="opt">Когда обошли всех её соседей</button>
+      <div class="fb"></div></div>
+    <div class="card pop tr quiz" style="--d:3;padding:8px 16px 4px" data-answer="1" data-hint="Подсказка: pop() берёт элемент с КОНЦА — «последним пришёл, первым вышел».">
+      <div class="mid" style="font-size:21px">3. Если вместо <code>popleft()</code> написать <code>pop()</code>?</div>
+      <button class="opt">Ничего не изменится</button><button class="opt">Получится стек — это уже не BFS</button><button class="opt">Python выдаст ошибку</button>
+      <div class="fb"></div></div>
+    <div class="card pop tl quiz" style="--d:4;padding:8px 16px 4px" data-answer="2" data-hint="Подсказка: посчитай рёбра на кратчайшем пути 1 → 2 → 4 → 6.">
+      <div class="mid" style="font-size:21px">4. На каком уровне вершина 6 (старт — 1)?</div>
+      <button class="opt">Уровень 1</button><button class="opt">Уровень 2</button><button class="opt">Уровень 3</button>
+      <div class="fb"></div></div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 12 APPLICATIONS -->
+<section class="slide" data-title="Где применяется BFS">
+  <h2 class="title pop" style="background:var(--grass)">Где применяется BFS</h2>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:22px">
+    <div class="card pop tl" style="--d:1;text-align:center;height:330px;background:#FFE3EC"><svg viewBox="0 0 120 100" width="150" height="120" id="ic1"></svg><h3 style="font-size:28px;margin:8px 0">Социальные сети</h3><div class="mid" style="font-size:21px">друзья друзей, число «рукопожатий» между людьми</div></div>
+    <div class="card pop tr" style="--d:2;text-align:center;height:330px;background:#E3F6FF"><svg viewBox="0 0 120 100" width="150" height="120" id="ic2"></svg><h3 style="font-size:28px;margin:8px 0">Навигация</h3><div class="mid" style="font-size:21px">маршрут с наименьшим числом пересадок</div></div>
+    <div class="card pop tl" style="--d:3;text-align:center;height:330px;background:#FFF2B3"><svg viewBox="0 0 120 100" width="150" height="120" id="ic3"></svg><h3 style="font-size:28px;margin:8px 0">Лабиринты и игры</h3><div class="mid" style="font-size:21px">кратчайший путь по клеткам поля</div></div>
+    <div class="card pop tr" style="--d:4;text-align:center;height:330px;background:#D9F7C8"><svg viewBox="0 0 120 100" width="150" height="120" id="ic4"></svg><h3 style="font-size:28px;margin:8px 0">Веб-краулеры</h3><div class="mid" style="font-size:21px">обход сайтов по ссылкам, уровень за уровнем</div></div>
+  </div>
+  <div class="card pop tl" style="--d:5;margin-top:30px;background:var(--purple);color:#fff;text-align:center;font-family:var(--head);font-size:30px;font-weight:700;padding:16px">Везде, где нужен кратчайший путь по числу шагов (рёбер) в невзвешенном графе.</div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 13 PHYS -->
+<section class="slide" data-title="Физминутка" style="background-color:#D9F7C8">
+  <h2 class="title pop" style="background:var(--orange)">Физминутка <small>1 минута: глаза, плечи, кисти рук</small></h2>
+  <div style="display:flex;gap:40px;align-items:flex-start;margin-top:8px">
+    <div style="flex:1">
+      <div class="card pop tl" style="--d:1;display:flex;gap:18px;align-items:center;margin-bottom:24px"><span class="num" style="background:var(--yellow)">1</span><div class="big" style="font-size:30px">Взгляд вдаль — на кончик носа</div></div>
+      <div class="card pop tr" style="--d:2;display:flex;gap:18px;align-items:center;margin-bottom:24px"><span class="num" style="background:var(--sky)">2</span><div class="big" style="font-size:30px">Круговые движения глазами</div></div>
+      <div class="card pop tl" style="--d:3;display:flex;gap:18px;align-items:center"><span class="num" style="background:var(--coral)">3</span><div class="big" style="font-size:30px">Упражнения для плеч и кистей рук</div></div>
+      <div class="pop" style="--d:4;display:flex;gap:16px;align-items:center;margin-top:30px">
+        <button class="btn y" id="t-start">Старт 60 с</button>
+        <div id="t-left" style="font-family:var(--head);font-size:44px;font-weight:700;background:#fff;border:5px solid var(--ink);border-radius:18px;padding:0 20px;box-shadow:5px 5px 0 var(--ink)">1:00</div>
+      </div>
+    </div>
+    <div style="width:380px;position:relative">
+      <div class="bubble down pop" style="--d:2;font-size:24px;width:330px">Раз-два! Потянулись! Глаза отдыхают!</div>
+      <svg class="robot bob" style="margin:40px 0 0 70px" width="250" height="312"><use href="#robot"/></svg>
+    </div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 14 PRACTICE -->
+<section class="slide" data-title="Практика по рабочему листу">
+  <h2 class="title pop" style="background:var(--yellow)">Практика по рабочему листу</h2>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:26px">
+    <div class="card pop tl" style="--d:1;height:330px;background:#D9F7C8"><div class="sticker" style="position:static;display:inline-block;background:var(--grass);font-size:18px;margin-bottom:10px">для всех</div><h3 style="font-size:28px;margin-bottom:8px">Задания (а)–(в): вручную</h3><div class="mid" style="font-size:22px">Порядок обхода G1 от A и от E; трассировка G2 от вершины 3; уровни от A в G1.</div></div>
+    <div class="card pop tr" style="--d:2;height:330px;background:#E3F6FF"><div class="sticker" style="position:static;display:inline-block;background:var(--sky);font-size:18px;margin-bottom:10px">для большинства</div><h3 style="font-size:28px;margin-bottom:8px">Задания (г)–(д): Python</h3><div class="mid" style="font-size:22px">Заполнить пропуски в коде <code>bfs_dist</code>; написать свою функцию <code>bfs(G2, 6)</code> и проверить запуском.</div></div>
+    <div class="card pop tl" style="--d:3;height:330px;background:#FFD9D9"><div class="sticker" style="position:static;display:inline-block;background:var(--coral);font-size:18px;margin-bottom:10px">повышенный уровень</div><h3 style="font-size:28px;margin-bottom:8px">Задание (е): кратчайший путь</h3><div class="mid" style="font-size:22px">Лабиринт: минимальное число шагов от S до F; кратчайший путь A → H в графе G1.</div>
+      <svg style="position:absolute;right:-20px;top:-24px" width="60" height="60"><use href="#starS"/></svg></div>
+  </div>
+  <div class="card pop tr" style="--d:4;margin-top:34px;display:flex;gap:18px;align-items:center">
+    <svg width="70" height="88" style="flex:none"><use href="#robot"/></svg>
+    <div class="mid" style="font-size:23px">HTML-версия листа: кнопки «Проверить» дают мгновенную автопроверку, счётчик баллов (макс. 18).</div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 15 REFLECTION -->
+<section class="slide" data-title="Рефлексия «Светофор»" style="background-color:#FFF2D6">
+  <h2 class="title pop" style="background:linear-gradient(90deg,#9be27a,#FFD23F,#FF8a8a);margin-bottom:10px">Рефлексия «Светофор»</h2>
+    <div style="display:grid;grid-template-columns:860px 1fr;gap:22px">
+    <div class="pop" style="--d:1">
+      <div class="hdrface"><span style="text-align:left;font-family:var(--body);font-weight:900;font-size:20px">Нажмите на лицо в каждой строке:</span><span style="color:#2f7d14">Понял</span><span style="color:#8a6700">Были затруднения</span><span style="color:#c0392b">Не понял</span></div>
+      <div id="refl"></div>
+    </div>
+    <div class="pop" style="--d:2">
+      <div class="card tr" style="padding:10px 14px">
+        <div style="font-family:var(--head);font-size:22px;font-weight:700">Итог</div>
+        <div id="r-count" style="font-size:18px;font-weight:900;margin:2px 0 6px">Отмечено 0 из 5</div>
+        <div style="display:flex;gap:6px;justify-content:space-between">
+          <div style="text-align:center"><svg width="44" height="44"><use href="#faceG"/></svg><div id="c-g" style="font-family:var(--head);font-size:30px;font-weight:700">0</div></div>
+          <div style="text-align:center"><svg width="44" height="44"><use href="#faceY"/></svg><div id="c-y" style="font-family:var(--head);font-size:30px;font-weight:700">0</div></div>
+          <div style="text-align:center"><svg width="44" height="44"><use href="#faceR"/></svg><div id="c-r" style="font-family:var(--head);font-size:30px;font-weight:700">0</div></div>
+        </div>
+      </div>
+      <div id="r-adv" class="card tl" style="margin-top:18px;padding:12px 14px;background:#eee;font-size:19px;font-weight:900;line-height:1.25;min-height:150px">Нажимайте на лица — совет появится здесь.</div>
+      <button class="btn" id="r-reset" style="margin-top:18px;font-size:21px;width:100%">Сбросить ↺</button>
+    </div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+<!-- 16 HOMEWORK -->
+<section class="slide" data-title="Домашнее задание · Спасибо!" style="background-color:#E3F6FF">
+  <h2 class="title pop" style="background:var(--yellow)">Домашнее задание</h2>
+  <div style="display:grid;grid-template-columns:780px 1fr;gap:30px">
+    <div>
+      <div class="card pop tl" style="--d:1;display:flex;gap:14px;margin-bottom:20px"><span class="num" style="background:var(--grass)">1</span><div class="mid" style="font-size:22px">Завершить невыполненные задания рабочего листа (задание (е) — по желанию).</div></div>
+      <div class="card pop tr" style="--d:2;display:flex;gap:14px;margin-bottom:20px"><span class="num" style="background:var(--sky)">2</span><div class="mid" style="font-size:22px">Граф «Схема школы»: 8–10 помещений, коридоры/двери — рёбра. Записать как словарь <code>dict</code>, запустить BFS от кабинета информатики и вывести расстояние (в переходах) до каждого помещения.</div></div>
+      <div class="card pop tl" style="--d:3;display:flex;gap:14px;background:#FFF2B3"><span class="num" style="background:var(--coral)">3</span><div class="mid" style="font-size:22px"><b>Подумайте (к уроку о DFS):</b> что изменится в обходе, если вместо очереди использовать стек?</div></div>
+    </div>
+    <div style="position:relative">
+      <div class="pop" style="--d:4;font-family:var(--head);font-size:50px;font-weight:700;line-height:1.05;color:var(--coral);-webkit-text-stroke:2px var(--ink);text-shadow:4px 4px 0 var(--ink);transform:rotate(-4deg);text-align:center;margin-top:10px">Спасибо<br>за урок!</div>
+      <svg class="robot bob" style="margin:16px 0 0 70px" width="230" height="288"><use href="#robot"/></svg>
+      <svg style="position:absolute;left:10px;top:150px" width="54" height="54"><use href="#starS"/></svg>
+      <svg style="position:absolute;right:10px;top:260px" width="44" height="44"><use href="#starS"/></svg>
+    </div>
+  </div>
+  <div class="foot">Информатика и ИИ · 11 класс ЕМН · Урок 19</div>
+</section>
+
+</div></div>
+<div id="nav"><button id="prev" title="Назад (←)">◀</button><div id="counter">1 / 16</div><button id="next" title="Вперёд (→)">▶</button><button id="fs" title="Полный экран (F)">⛶</button></div>
+<script>
+(function(){
+const INK='#1e1b2e';
+const G0={1:[2,3],2:[1,4],3:[1,4,5],4:[2,3,6],5:[3,6],6:[4,5]};
+const POS={1:[80,195],2:[215,80],3:[215,310],4:[370,125],5:[370,315],6:[495,215]};
+const LV={1:0,2:1,3:1,4:2,5:2,6:3};
+const LVC=['#FF6B6B','#FFD23F','#4CC9F0','#6BCB3D'];
+const HF='Balsamiq Sans,Comic Sans MS,Arial,sans-serif';
+function edges(){const e=[];for(const a in G0)for(const b of G0[a])if(+a<b)e.push([+a,b]);return e;}
+function nodeSVG(p,n,fill){const [x,y]=POS[n];
+  return `<g class="v" id="${p}-v${n}" transform="translate(${x},${y})">
+   <circle class="body" r="34" fill="${fill}" stroke="${INK}" stroke-width="5"/>
+   <ellipse cx="-14" cy="-20" rx="8" ry="5" fill="#fff" opacity=".8"/>
+   <circle cx="-10" cy="-12" r="4" fill="${INK}"/><circle cx="10" cy="-12" r="4" fill="${INK}"/>
+   <ellipse cx="-22" cy="2" rx="5" ry="3" fill="#FF8FB1"/><ellipse cx="22" cy="2" rx="5" ry="3" fill="#FF8FB1"/>
+   <text y="21" text-anchor="middle" font-family="${HF}" font-weight="700" font-size="28" fill="${INK}">${n}</text>
+   <g class="lvl" id="${p}-l${n}"><rect x="12" y="-58" width="56" height="27" rx="10" fill="#fff" stroke="${INK}" stroke-width="3"/><text x="40" y="-38" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="16" fill="${INK}">ур. ${LV[n]}</text></g>
+  </g>`;}
+function graphSVG(p,o){let s=`<svg class="gsvg" viewBox="0 0 580 400" width="${o.w}" height="${o.h}"${o.ripples?' style="overflow:visible"':''}>`;
+  if(o.ripples){const c=POS[1];[[425,3],[300,2],[156,1],[52,0]].forEach(([r,l])=>{s+=`<circle cx="${c[0]}" cy="${c[1]}" r="${r}" fill="${LVC[l]}" fill-opacity=".22" stroke="${LVC[l]}" stroke-width="6" stroke-dasharray="14 10"/>`;});}
+  s+=`<g filter="url(#wob)">`;for(const [a,b] of edges()){const A=POS[a],B=POS[b];s+=`<line class="edge" id="${p}-e${a}-${b}" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;}s+=`</g>`;
+  for(const n of [1,2,3,4,5,6])s+=nodeSVG(p,n,o.levels?LVC[LV[n]]:'#fff');
+  if(o.callouts){s+=`<g font-family="${HF}" font-weight="700" font-size="22" fill="${INK}" stroke-linecap="round">
+   <path d="M62 300 Q52 262 70 238" fill="none" stroke="${INK}" stroke-width="4"/><path d="M70 238 l-14 6 M70 238 l2 15" stroke="${INK}" stroke-width="4"/>
+   <rect x="10" y="300" width="112" height="38" rx="12" fill="#FFD23F" stroke="${INK}" stroke-width="4"/><text x="66" y="327" text-anchor="middle">Вершина</text>
+   <path d="M110 42 Q128 90 142 128" fill="none" stroke="${INK}" stroke-width="4"/><path d="M143 131 l-12 -8 M143 131 l5 -14" stroke="${INK}" stroke-width="4"/>
+   <rect x="40" y="4" width="100" height="38" rx="12" fill="#FF8FB1" stroke="${INK}" stroke-width="4"/><text x="90" y="31" text-anchor="middle">Ребро</text></g>`;}
+  return s+'</svg>';}
+document.getElementById('g-s3').innerHTML=graphSVG('s3',{callouts:true,w:560,h:288});
+document.getElementById('g-s6').innerHTML=graphSVG('s6',{ripples:true,levels:true,w:620,h:428});
+document.querySelectorAll('#g-s6 .lvl').forEach(e=>e.classList.add('on'));
+document.getElementById('g-demo').innerHTML=graphSVG('d',{w:540,h:395});
+
+/* people network (slide 4) */
+(function(){const P=[[60,250,'Ты','#FFD23F'],[150,150,'','#FF8FB1'],[250,240,'','#4CC9F0'],[320,90,'?','#6BCB3D'],[110,60,'','#B8F2E6'],[230,45,'','#FF8C42'],[330,250,'','#8B5CF6']];
+ const E=[[0,1],[1,2],[2,3],[1,4],[4,5],[5,3],[2,6]];let s='<g stroke="#1e1b2e" stroke-width="5" filter="url(#wob)">';
+ for(const [a,b] of E)s+=`<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}"/>`;s+='</g>';
+ P.forEach(([x,y,t,c])=>{s+=`<g transform="translate(${x},${y})"><circle r="30" fill="${c}" stroke="#1e1b2e" stroke-width="5"/><circle cx="-9" cy="-6" r="4" fill="#1e1b2e"/><circle cx="9" cy="-6" r="4" fill="#1e1b2e"/><path d="M-10 8 Q0 17 10 8" fill="none" stroke="#1e1b2e" stroke-width="4" stroke-linecap="round"/>${t?`<rect x="-28" y="-62" width="56" height="28" rx="10" fill="#fff" stroke="#1e1b2e" stroke-width="3"/><text y="-41" text-anchor="middle" font-family="${HF}" font-weight="700" font-size="20">${t}</text>`:''}</g>`;});
+ s+=`<text x="190" y="308" text-anchor="middle" font-family="${HF}" font-weight="700" font-size="21" fill="#1e1b2e">Какой путь самый короткий?</text>`;
+ document.getElementById('people').innerHTML=s;})();
+
+/* canteen (slide 5) */
+(function(){const person=(x,c,t)=>`<g transform="translate(${x},92)" stroke="#1e1b2e" stroke-width="5"><rect x="-30" y="10" width="60" height="62" rx="20" fill="${c}"/><circle cy="-18" r="30" fill="#FFE0BD"/><circle cx="-10" cy="-22" r="4" fill="#1e1b2e" stroke="none"/><circle cx="10" cy="-22" r="4" fill="#1e1b2e" stroke="none"/><path d="M-9 -8 Q0 0 9 -8" fill="none" stroke-width="4" stroke-linecap="round"/><text y="54" text-anchor="middle" stroke="none" font-family="${HF}" font-weight="700" font-size="28" fill="#1e1b2e">${t}</text></g>`;
+ let s=`<g stroke="#1e1b2e" stroke-width="5" stroke-linejoin="round"><rect x="10" y="30" width="150" height="130" rx="14" fill="#fff"/><rect x="10" y="30" width="150" height="36" rx="12" fill="#FF6B6B"/></g>
+ <text x="85" y="57" text-anchor="middle" font-family="${HF}" font-weight="700" font-size="22" fill="#fff">Столовая</text>
+ <text x="85" y="108" text-anchor="middle" font-family="Nunito,Arial" font-weight="900" font-size="19" fill="#1e1b2e">обслуживают</text><text x="85" y="132" text-anchor="middle" font-family="Nunito,Arial" font-weight="900" font-size="19" fill="#1e1b2e">первого</text>`;
+ ['#FFD23F','#4CC9F0','#FF8FB1','#6BCB3D','#8B5CF6'].forEach((c,i)=>s+=person(240+i*112,c,'ABCDE'[i]));
+ s+=person(1080,'#FF8C42','F');
+ s+=`<g fill="none" stroke="#1e1b2e" stroke-width="5" stroke-linecap="round"><path d="M214 18 L172 18"/><path d="M172 18 l12 -9 M172 18 l12 9"/><path d="M1030 92 L840 92"/><path d="M840 92 l14 -10 M840 92 l14 10"/></g>
+ <text x="222" y="25" font-family="${HF}" font-weight="700" font-size="22" fill="#1e1b2e">забирают из НАЧАЛА — popleft()</text>
+ <text x="1030" y="68" font-family="${HF}" font-weight="700" font-size="22" fill="#1e1b2e" text-anchor="end">встают в КОНЕЦ — append(x)</text>`;
+ document.getElementById('canteen').innerHTML=s;})();
+
+/* icons (slide 12) */
+(function(){const st='stroke="#1e1b2e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
+ document.getElementById('ic1').innerHTML=`<g ${st}><line x1="30" y1="62" x2="60" y2="30"/><line x1="60" y1="30" x2="92" y2="64"/><line x1="30" y1="62" x2="92" y2="64"/><circle cx="30" cy="62" r="18" fill="#FF8FB1"/><circle cx="60" cy="30" r="18" fill="#FFD23F"/><circle cx="92" cy="64" r="18" fill="#4CC9F0"/></g>`;
+ document.getElementById('ic2').innerHTML=`<g ${st}><path d="M14 80 Q40 20 60 60 T96 44" fill="none" stroke-dasharray="8 9"/><path d="M96 8 a14 14 0 0 1 14 14 c0 12 -14 26 -14 26 s-14 -14 -14 -26 a14 14 0 0 1 14 -14z" fill="#FF6B6B"/><circle cx="96" cy="22" r="5" fill="#fff"/><circle cx="14" cy="80" r="9" fill="#6BCB3D"/></g>`;
+ document.getElementById('ic3').innerHTML=`<g ${st}><rect x="12" y="8" width="96" height="84" rx="10" fill="#fff"/><path d="M12 36 H70 M40 64 H108 M40 36 V64 M80 8 V36" fill="none"/><path d="M24 22 H60 M60 22 V50 H88 V78 H100" fill="none" stroke="#FF6B6B"/></g>`;
+ document.getElementById('ic4').innerHTML=`<g ${st}><path d="M52 30 L68 26 M30 48 L48 62 M90 42 L74 62" fill="none"/><rect x="8" y="14" width="44" height="34" rx="6" fill="#4CC9F0"/><rect x="68" y="8" width="44" height="34" rx="6" fill="#FFD23F"/><rect x="38" y="60" width="44" height="34" rx="6" fill="#FF8FB1"/></g>`;})();
+
+/* feedback helpers */
+function burst(el){for(let i=0;i<9;i++){const s=document.createElement('span');s.className='star';s.textContent='★';const a=i/9*Math.PI*2;s.style.setProperty('--dx',Math.cos(a)*90+'px');s.style.setProperty('--dy',Math.sin(a)*60+'px');el.appendChild(s);setTimeout(()=>s.remove(),950);}}
+function shake(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),500);}
+
+/* true/false warm-up (slide 3); answers from source deck notes */
+(function(){const T=[['G0 — неориентированный граф',1,'По каждому ребру можно идти в обе стороны.'],['степень вершины 4 равна 3',1,'Соседи 4 — это 2, 3, 6.'],['G0 — взвешенный граф',0,'У рёбер нет весов.'],['из 1 в 6 можно попасть за 3 ребра',1,'Например, 1 → 2 → 4 → 6.'],['G0 — несвязный граф',0,'Из любой вершины можно дойти до любой.']];
+ const box=document.getElementById('tf');
+ T.forEach(([t,a,ex],i)=>{const d=document.createElement('div');d.className='tfrow';d.style.cssText='border-bottom:3px dashed #d8cfa8;padding:5px 0 2px';
+  d.innerHTML=`<div style="display:flex;align-items:center;gap:10px"><div style="flex:1;font-size:21px;font-weight:900">${i+1}) ${t}</div><button class="btn g" style="font-size:18px;padding:3px 10px">Верно</button><button class="btn c" style="font-size:18px;padding:3px 10px">Неверно</button></div><div class="fb" style="font-size:17px;min-height:24px"></div>`;
+  const bs=d.querySelectorAll('button'),fb=d.querySelector('.fb');
+  bs.forEach((b,k)=>b.onclick=()=>{const ok=(k===0)===(a===1);if(ok){fb.className='fb ok';fb.textContent='★ Правильно! '+ex;burst(b);}else{fb.className='fb no';fb.textContent='Не совсем… Посмотри на рисунок G0 ещё раз.';shake(b);}});
+  box.appendChild(d);});})();
+
+/* quizzes */
+document.querySelectorAll('.quiz').forEach(q=>{const ans=+q.dataset.answer,opts=q.querySelectorAll('.opt'),fb=q.querySelector('.fb');
+ opts.forEach((o,i)=>o.onclick=()=>{if(i===ans){opts.forEach(x=>x.classList.remove('wrong'));o.classList.add('right');fb.className='fb ok';fb.textContent='★ Верно! Молодец! ★';burst(o);}
+  else{o.classList.add('wrong');shake(o);fb.className='fb no';fb.textContent=q.dataset.hint;}});});
+document.querySelectorAll('.reveal').forEach(r=>{const a=r.querySelector('.ans'),t=r.querySelector('.tap');a.style.visibility='hidden';r.onclick=()=>{a.style.visibility='visible';t.style.display='none';};});
+
+/* BFS demo: snapshots produced by running the real BFS on G0 */
+const snaps=[];(function(){let q=[],vis=new Set(),order=[],done=new Set(),tree=[],lv={},cur=null;
+ const snap=(msg,added)=>snaps.push({q:[...q],vis:[...vis],order:[...order],done:[...done],tree:tree.map(x=>[...x]),lv:{...lv},cur,msg,added:added||[]});
+ snap('Нажми «Шаг»! Начинаем с вершины 1.');
+ q.push(1);vis.add(1);lv[1]=0;snap('Ставлю старт 1 в очередь и сразу отмечаю посещённой!',[1]);
+ while(q.length){if(cur!==null)done.add(cur);const v=q.shift();cur=v;order.push(v);
+  snap(`Беру ${v} из НАЧАЛА очереди (popleft) и записываю в порядок обхода.`);
+  const nb=[...G0[v]].sort((a,b)=>a-b),add=[];for(const u of nb)if(!vis.has(u)){vis.add(u);lv[u]=lv[v]+1;q.push(u);tree.push([v,u]);add.push(u);}
+  snap(add.length?`Соседи ${v}: ${nb.join(', ')}. Новые: ${add.join(', ')} — отмечаю и ставлю в КОНЕЦ очереди.`:`Соседи ${v}: ${nb.join(', ')} — все уже посещены. Никого не добавляю.`,add);}
+ done.add(cur);cur=null;snap(`Очередь пуста — обход окончен! Порядок: ${order.join(', ')}. Ура!`);})();
+let si=0,timer=null;const total=snaps.length-1;
+function drawDemo(){const s=snaps[si];
+ for(const n of [1,2,3,4,5,6]){const c=document.querySelector(`#d-v${n} circle.body`);let f='#fff';
+  if(s.done.includes(n))f='#6BCB3D';else if(s.cur===n)f='#FF6B6B';else if(s.vis.includes(n))f='#FFD23F';c.setAttribute('fill',f);
+  document.getElementById('d-l'+n).classList.toggle('on',n in s.lv);}
+ document.querySelectorAll('#g-demo .edge').forEach(e=>{e.setAttribute('stroke',INK);e.setAttribute('stroke-width',6);});
+ s.tree.forEach(([a,b])=>{const e=document.getElementById(`d-e${Math.min(a,b)}-${Math.max(a,b)}`);e.setAttribute('stroke','#FF8C42');e.setAttribute('stroke-width',12);});
+ document.getElementById('demo-q').innerHTML=s.q.length?s.q.map(n=>`<div class="wagon${s.added.includes(n)?' new':''}">${n}</div>`).join(''):'<div style="font-size:22px;font-weight:900;padding:0 8px 24px">пусто</div>';
+ document.getElementById('demo-order').innerHTML=s.order.map(n=>`<span class="chip">${n}</span>`).join('')||'<span style="font-size:20px;font-weight:800;opacity:.6;line-height:56px">пока пусто</span>';
+ document.getElementById('demo-vis').textContent='{ '+s.vis.join(', ')+' }';
+ document.getElementById('demo-say').textContent=s.msg;
+ document.getElementById('demo-count').textContent=`Шаг ${si} / ${total}`;}
+function stopAuto(){clearInterval(timer);timer=null;document.getElementById('b-auto').textContent='Авто ▶▶';}
+document.getElementById('b-step').onclick=()=>{if(si<total){si++;drawDemo();}if(si>=total)stopAuto();};
+document.getElementById('b-reset').onclick=()=>{stopAuto();si=0;drawDemo();};
+document.getElementById('b-auto').onclick=()=>{if(timer){stopAuto();return;}if(si>=total)si=0;drawDemo();document.getElementById('b-auto').textContent='Пауза ❚❚';
+ timer=setInterval(()=>{if(si<total){si++;drawDemo();}if(si>=total)stopAuto();},1700);};
+drawDemo();
+window.__demo={snaps,idx:()=>si};
+
+/* reflection «Светофор» (statements as on slide 13 of the source deck) */
+const RS=['Я могу объяснить, как работает очередь FIFO','Я могу вручную выполнить BFS и заполнить таблицу трассировки','Я могу найти уровни (расстояния) вершин с помощью BFS','Я могу написать BFS на Python с deque и словарём','Я понимаю, почему BFS находит кратчайший путь в невзвешенном графе'];
+const FACES=[['g','faceG','Понял'],['y','faceY','Были затруднения'],['r','faceR','Не понял']];
+const ADV={g:['#c9f2b4','Отлично! Попробуй задание (е) и помоги соседу.'],y:['#fff0a8','Почти! Повтори таблицу трассировки: вершина отмечается посещённой при добавлении в очередь.'],r:['#ffc4c4','Ничего страшного! Разбери пример из теории ещё раз и задай вопрос учителю.']};
+const choice=new Array(RS.length).fill(null);const rbox=document.getElementById('refl');
+RS.forEach((t,i)=>{const row=document.createElement('div');row.className='rrow';row.innerHTML=`<div class="stt">${i+1}. ${t}</div>`+FACES.map(([k,id,l])=>`<button class="face" data-k="${k}" aria-label="${l}"><svg><use href="#${id}"/></svg><span>${l}</span></button>`).join('');
+ row.querySelectorAll('.face').forEach(b=>b.onclick=()=>{choice[i]=b.dataset.k;row.classList.add('has');row.querySelectorAll('.face').forEach(x=>x.classList.toggle('sel',x===b));updR();});rbox.appendChild(row);});
+function updR(){const c={g:0,y:0,r:0};choice.forEach(k=>{if(k)c[k]++;});const n=c.g+c.y+c.r;
+ document.getElementById('c-g').textContent=c.g;document.getElementById('c-y').textContent=c.y;document.getElementById('c-r').textContent=c.r;
+ document.getElementById('r-count').textContent=`Отмечено ${n} из ${RS.length}`;const adv=document.getElementById('r-adv');
+ if(!n){adv.style.background='#eee';adv.textContent='Нажимайте на лица — совет появится здесь.';return;}
+ const m=Math.max(c.g,c.y,c.r);const k=c.r===m?'r':(c.y===m?'y':'g');adv.style.background=ADV[k][0];adv.textContent=ADV[k][1];}
+document.getElementById('r-reset').onclick=()=>{choice.fill(null);rbox.querySelectorAll('.rrow').forEach(r=>{r.classList.remove('has');r.querySelectorAll('.face').forEach(f=>f.classList.remove('sel'));});updR();};
+window.__refl={choice};
+
+/* 60 s timer (slide 13) */
+let tl=60,tt=null;document.getElementById('t-start').onclick=()=>{clearInterval(tt);tl=60;const el=document.getElementById('t-left');el.textContent='1:00';
+ tt=setInterval(()=>{tl--;el.textContent='0:'+String(tl).padStart(2,'0');if(tl<=0){clearInterval(tt);el.textContent='Готово!';}},1000);};
+
+/* navigation & scaling */
+const slides=[...document.querySelectorAll('.slide')];let cur=0;
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);document.getElementById('deck').style.transform=`scale(${s})`;}
+function go(n){cur=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===cur));
+ document.getElementById('counter').textContent=`${cur+1} / ${slides.length}`;document.getElementById('progress').style.width=((cur+1)/slides.length*100)+'%';
+ try{history.replaceState(null,'','#'+(cur+1));}catch(e){}}
+window.go=go;
+function fsToggle(){const d=document.documentElement;if(!document.fullscreenElement&&!document.webkitFullscreenElement){(d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d);}else{(document.exitFullscreen||document.webkitExitFullscreen).call(document);}}
+document.addEventListener('keydown',e=>{const k=e.key;
+ if(['ArrowRight','ArrowDown','PageDown',' ','Spacebar','Enter'].includes(k)){e.preventDefault();go(cur+1);}
+ else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){e.preventDefault();go(cur-1);}
+ else if(k==='Home')go(0);else if(k==='End')go(slides.length-1);else if(k==='f'||k==='F'||k==='а'||k==='А')fsToggle();});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTimeout(()=>b.blur(),0);});
+document.getElementById('prev').onclick=()=>go(cur-1);document.getElementById('next').onclick=()=>go(cur+1);document.getElementById('fs').onclick=fsToggle;
+addEventListener('resize',fit);fit();
+const h=parseInt(location.hash.slice(1));go(isNaN(h)?0:h-1);
+})();
+</script>
+</body>
+</html>
